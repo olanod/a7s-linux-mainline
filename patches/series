@@ -757,3 +757,9 @@ a733-ccu-audio-rates/clk-sunxi-ng-a733-add-a-pll_audio0-point-for-32-khz-and-192
 # module clock off -- ours, not posted
 sun4i-i2s-clk-rate/asoc-sun4i-i2s-pick-a-module-clock-rate-the-dividers-can-reach.patch
 sun4i-i2s-clk-rate/asoc-sun4i-i2s-set-the-module-clock-rate-with-the-module-clock-off.patch
+
+# Radxa Cubie A7Z: board compatible and device tree, booted with Radxa's
+# U-Boot and BL31, not with a733-bootchain -- Daniel Olano, not posted
+# (needs the A733 SoC series above)
+a733-a7z/dt-bindings-arm-sunxi-add-the-radxa-cubie-a7z.patch
+a733-a7z/arm64-dts-allwinner-a733-add-the-radxa-cubie-a7z.patch

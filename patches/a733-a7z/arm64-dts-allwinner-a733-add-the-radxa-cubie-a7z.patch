@@ -1,0 +1,393 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Olano <1329925+olanod@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 12:00:00 +0000
+Subject: [PATCH] arm64: dts: allwinner: a733: Add the Radxa Cubie A7Z
+
+The Cubie A7Z is a smaller board with the A733 of the Cubie A7S. This
+is the A7S tree trimmed to what the A7Z has, with the differences taken
+from the A7Z schematic and Radxa's tree: card detect pull-up, the ET7304
+on the USB-C port J4, and 16 MiB reserved for Radxa's BL31. No DSU
+operating points: the DSU driver hangs the boot with Radxa's firmware.
+
+Tested on Radxa Cubie A7Z with Radxa's U-Boot and BL31.
+
+---
+ arch/arm64/boot/dts/allwinner/Makefile        |   2 +
+ .../dts/allwinner/sun60i-a733-cubie-a7z.dts   | 348 ++++++++++++++++++
+ 2 files changed, 350 insertions(+)
+ create mode 100644 arch/arm64/boot/dts/allwinner/sun60i-a733-cubie-a7z.dts
+
+diff --git a/arch/arm64/boot/dts/allwinner/Makefile b/arch/arm64/boot/dts/allwinner/Makefile
+index 5540aa7b8a26..011992ffbfc5 100644
+--- a/arch/arm64/boot/dts/allwinner/Makefile
++++ b/arch/arm64/boot/dts/allwinner/Makefile
+@@ -5,6 +5,7 @@ DTC_FLAGS_sun50i-a64-pine64 := -@
+ DTC_FLAGS_sun50i-a64-pine64-plus := -@
+ DTC_FLAGS_sun50i-a64-sopine-baseboard := -@
+ DTC_FLAGS_sun60i-a733-cubie-a7s := -@
++DTC_FLAGS_sun60i-a733-cubie-a7z := -@
+ 
+ dtb-$(CONFIG_ARCH_SUNXI) += sun50i-a64-amarula-relic.dtb
+ dtb-$(CONFIG_ARCH_SUNXI) += sun50i-a64-bananapi-m64.dtb
+@@ -65,6 +66,7 @@ dtb-$(CONFIG_ARCH_SUNXI) += sun50i-h700-anbernic-rg35xx-h.dtb
+ dtb-$(CONFIG_ARCH_SUNXI) += sun50i-h700-anbernic-rg35xx-plus.dtb
+ dtb-$(CONFIG_ARCH_SUNXI) += sun50i-h700-anbernic-rg35xx-sp.dtb
+ dtb-$(CONFIG_ARCH_SUNXI) += sun60i-a733-cubie-a7s.dtb
++dtb-$(CONFIG_ARCH_SUNXI) += sun60i-a733-cubie-a7z.dtb
+ dtb-$(CONFIG_ARCH_SUNXI) += sun55i-a527-cubie-a5e.dtb
+ dtb-$(CONFIG_ARCH_SUNXI) += sun55i-h728-x96qpro+.dtb
+ dtb-$(CONFIG_ARCH_SUNXI) += sun55i-t527-avaota-a1.dtb
+diff --git a/arch/arm64/boot/dts/allwinner/sun60i-a733-cubie-a7z.dts b/arch/arm64/boot/dts/allwinner/sun60i-a733-cubie-a7z.dts
+new file mode 100644
+index 000000000000..f8244496a753
+--- /dev/null
++++ b/arch/arm64/boot/dts/allwinner/sun60i-a733-cubie-a7z.dts
+@@ -0,0 +1,348 @@
++// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
++
++/dts-v1/;
++
++#include "sun60i-a733.dtsi"
++#include "sun60i-a733-cpu-opp.dtsi"
++
++#include <dt-bindings/gpio/gpio.h>
++#include <dt-bindings/leds/common.h>
++#include <dt-bindings/usb/pd.h>
++
++/ {
++	model = "Radxa Cubie A7Z";
++	compatible = "radxa,cubie-a7z", "allwinner,sun60i-a733";
++
++	aliases {
++		serial0 = &uart0;
++		mmc0 = &mmc0;
++	};
++
++	chosen {
++		stdout-path = "serial0:115200n8";
++	};
++
++	ext_osc32k: ext-osc32k-clk {
++		#clock-cells = <0>;
++		compatible = "fixed-clock";
++		clock-frequency = <32768>;
++		clock-output-names = "ext_osc32k";
++	};
++
++	leds {
++		compatible = "gpio-leds";
++
++		/* LED2, the one LED of the board, enabled by LED_EN (PM2) */
++		status-led {
++			function = LED_FUNCTION_STATUS;
++			color = <LED_COLOR_ID_GREEN>;
++			gpios = <&r_pio 1 2 GPIO_ACTIVE_HIGH>; /* PM2 */
++			linux,default-trigger = "heartbeat";
++		};
++	};
++
++	reserved-memory {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		/*
++		 * BL31 and SCP firmware of Radxa's boot firmware, which stay
++		 * resident: the 16 MiB that Radxa's own tree reserves. This
++		 * covers the SCP region that the Cubie A7S reserves.
++		 */
++		bl31@48000000 {
++			reg = <0x0 0x48000000 0x0 0x1000000>;
++			no-map;
++		};
++	};
++
++	/* VBUS of the USB-C port J4: switch U2 (SGM2576), enabled by PL2 */
++	reg_usbc_vbus: regulator-usbc-vbus {
++		compatible = "regulator-fixed";
++		regulator-name = "usbc-vbus";
++		regulator-min-microvolt = <5000000>;
++		regulator-max-microvolt = <5000000>;
++		gpio = <&r_pio 0 2 GPIO_ACTIVE_HIGH>; /* PL2 */
++		enable-active-high;
++		vin-supply = <&reg_vcc5v0_sys>;
++	};
++
++	/* VCC5V0_SYS: VBUS of the USB-C power input J16 */
++	reg_vcc5v0_sys: regulator-vcc5v0-sys {
++		compatible = "regulator-fixed";
++		regulator-name = "vcc5v0-sys";
++		regulator-min-microvolt = <5000000>;
++		regulator-max-microvolt = <5000000>;
++		regulator-always-on;
++	};
++};
++
++&combophy0 {
++	orientation-switch;
++	mode-switch;
++	/* As on the Cubie A7S, the DisplayPort lanes run inverted */
++	tx-polarity = <PHY_POL_INVERT>, <PHY_POL_NORMAL>;
++	tx-polarity-names = "dp", "usb-ss";
++	status = "okay";
++
++	port {
++		combophy0_ss: endpoint {
++			remote-endpoint = <&usbc_ss>;
++		};
++	};
++};
++
++&cpu0 {
++	operating-points-v2 = <&cluster0_opp>;
++	cpu-supply = <&reg_dcdc5>;
++};
++
++&cpu1 {
++	operating-points-v2 = <&cluster0_opp>;
++};
++
++&cpu2 {
++	operating-points-v2 = <&cluster0_opp>;
++};
++
++&cpu3 {
++	operating-points-v2 = <&cluster0_opp>;
++};
++
++&cpu4 {
++	operating-points-v2 = <&cluster0_opp>;
++};
++
++&cpu5 {
++	operating-points-v2 = <&cluster0_opp>;
++};
++
++&cpu6 {
++	operating-points-v2 = <&cluster1_opp>;
++	cpu-supply = <&reg_dcdc3>;
++};
++
++&cpu7 {
++	operating-points-v2 = <&cluster1_opp>;
++};
++
++&de {
++	status = "okay";
++};
++
++&de_top {
++	status = "okay";
++};
++
++&dp {
++	status = "okay";
++};
++
++&dp_aux_phy {
++	status = "okay";
++};
++
++&dp_out {
++	dp_out_usbc: endpoint {
++		remote-endpoint = <&usbc_sbu>;
++	};
++};
++
++&gpu {
++	/*
++	 * Fixed operating point, as on the Cubie A7S: VDD-GPU (DCDC4) at
++	 * 960 mV, then the core clock at 1008 MHz from PLL_GPU0.
++	 */
++	assigned-clocks = <&ccu CLK_GPU0>;
++	assigned-clock-parents = <&ccu CLK_PLL_GPU0>;
++	gpu-supply = <&reg_dcdc4>;
++	status = "okay";
++};
++
++&mixer0 {
++	status = "okay";
++};
++
++/* No UHS-I modes: not tested on this board */
++&mmc0 {
++	vmmc-supply = <&reg_swout2>;
++	cd-gpios = <&pio 5 6 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>; /* PF6 */
++	bus-width = <4>;
++	no-sdio;
++	status = "okay";
++};
++
++&osc {
++	clock-frequency = <26000000>;
++};
++
++&r_i2c0 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&r_i2c0_pl_pins>;
++	status = "okay";
++
++	axp318: pmic@36 {
++		compatible = "x-powers,axp318w";
++		reg = <0x36>;
++		interrupts-extended = <&nmi_intc 0 IRQ_TYPE_LEVEL_LOW>;
++		interrupt-controller;
++		#interrupt-cells = <1>;
++
++		/*
++		 * Only the rails with a consumer here; a rail left out keeps
++		 * what the boot firmware set. The ramp delay of the bucks is
++		 * the vendor's 250 uV/us, slower than the 1280 of the A7S, so
++		 * the kernel never waits less for a rail to settle.
++		 */
++		regulators {
++			/* VCC-CARD (the SD card), VCC-IO and VCC-PH, never cut */
++			reg_swout2: swout2 {
++				regulator-name = "vcc-io";
++				regulator-always-on;
++			};
++
++			reg_dcdc3: dcdc3 {
++				regulator-name = "vdd-cpub";
++				regulator-min-microvolt = <800000>;
++				regulator-max-microvolt = <1050000>;
++				regulator-ramp-delay = <250>;
++				regulator-always-on;
++			};
++
++			/* GPU, fixed at the 1008 MHz operating point */
++			reg_dcdc4: dcdc4 {
++				regulator-name = "vdd-gpu";
++				regulator-min-microvolt = <960000>;
++				regulator-max-microvolt = <960000>;
++				regulator-ramp-delay = <250>;
++				regulator-always-on;
++			};
++
++			reg_dcdc5: dcdc5 {
++				regulator-name = "vdd-cpul";
++				regulator-min-microvolt = <800000>;
++				regulator-max-microvolt = <1050000>;
++				regulator-ramp-delay = <250>;
++				regulator-always-on;
++			};
++		};
++	};
++};
++
++&r_i2c1 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&r_i2c1_pl12_pins>;
++	clock-frequency = <400000>;
++	status = "okay";
++
++	/* U4, the port controller of J4 (USB 3 and DisplayPort) */
++	typec@4e {
++		compatible = "etekmicro,et7304", "richtek,rt1715";
++		reg = <0x4e>;
++		interrupt-parent = <&r_pio>;
++		interrupts = <0 3 IRQ_TYPE_LEVEL_LOW>; /* PL3 */
++		vbus-supply = <&reg_usbc_vbus>;
++
++		/*
++		 * Roles and PDOs as in the vendor tree: dual role, trying sink
++		 * first; a sink such as a DisplayPort adapter makes the port
++		 * source and host. VBUS of J4 is an output only, so the board
++		 * is powered through J16. As source the port offers 5 V at
++		 * 500 mA fixed and 5 V at up to 1.2 A variable, for sinks that
++		 * draw their power from it.
++		 */
++		connector {
++			compatible = "usb-c-connector";
++			label = "USB-C";
++			data-role = "dual";
++			power-role = "dual";
++			try-power-role = "sink";
++			typec-power-opmode = "default";
++			source-pdos = <PDO_FIXED(5000, 500,
++						 PDO_FIXED_DUAL_ROLE | PDO_FIXED_DATA_SWAP)
++				       PDO_VAR(5000, 5000, 1200)>;
++			sink-pdos = <PDO_FIXED(5000, 500,
++					       PDO_FIXED_DUAL_ROLE | PDO_FIXED_DATA_SWAP)
++				     PDO_VAR(5000, 5000, 2000)>;
++			op-sink-microwatt = <1000000>;
++
++			/* DisplayPort alternate mode, pin assignments C, D and E */
++			altmodes {
++				displayport {
++					svid = /bits/ 16 <0xff01>;
++					vdo = <0x00001c46>;
++				};
++			};
++
++			ports {
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				port@0 {
++					reg = <0>;
++
++					usbc_hs: endpoint {
++						remote-endpoint = <&usb3_hs>;
++					};
++				};
++
++				port@1 {
++					reg = <1>;
++
++					usbc_ss: endpoint {
++						remote-endpoint = <&combophy0_ss>;
++					};
++				};
++
++				port@2 {
++					reg = <2>;
++
++					usbc_sbu: endpoint {
++						remote-endpoint = <&dp_out_usbc>;
++					};
++				};
++			};
++		};
++	};
++};
++
++&rtc {
++	clocks = <&r_ccu CLK_BUS_R_RTC>, <&osc>,
++		 <&r_ccu CLK_R_AHB>, <&ext_osc32k>;
++	clock-names = "bus", "hosc", "ahb", "ext-osc32k";
++	assigned-clocks = <&rtc CLK_OSC32K>;
++	assigned-clock-rates = <32768>;
++};
++
++&tcon_tv1 {
++	status = "okay";
++};
++
++/* Debug UART, CPUX-TX and CPUX-RX */
++&uart0 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&uart0_pb_pins>;
++	status = "okay";
++};
++
++&usb3 {
++	dr_mode = "host";
++	/* SuperSpeed only: the Gen 2 tuning of the A7S is not tested here */
++	maximum-speed = "super-speed";
++	status = "okay";
++
++	port {
++		usb3_hs: endpoint {
++			remote-endpoint = <&usbc_hs>;
++		};
++	};
++};
++
++&usb3_u2phy {
++	status = "okay";
++};
++
++&vo1_ccu {
++	status = "okay";
++};

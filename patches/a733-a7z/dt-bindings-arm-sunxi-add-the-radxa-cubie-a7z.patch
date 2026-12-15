@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Olano <1329925+olanod@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 12:00:00 +0000
+Subject: [PATCH] dt-bindings: arm: sunxi: Add the Radxa Cubie A7Z
+
+The Radxa Cubie A7Z is a small board with the Allwinner A733, the SoC of
+the Cubie A7S. No compatible names it.
+
+Add radxa,cubie-a7z, after the Cubie A7S.
+
+Tested on Radxa Cubie A7Z: the board tree with this compatible boots
+Linux.
+
+---
+ Documentation/devicetree/bindings/arm/sunxi.yaml | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/arm/sunxi.yaml b/Documentation/devicetree/bindings/arm/sunxi.yaml
+index 18e676476f0b..71870e28adb2 100644
+--- a/Documentation/devicetree/bindings/arm/sunxi.yaml
++++ b/Documentation/devicetree/bindings/arm/sunxi.yaml
+@@ -862,6 +862,11 @@ properties:
+           - const: radxa,cubie-a7s
+           - const: allwinner,sun60i-a733
+ 
++      - description: Radxa Cubie A7Z
++        items:
++          - const: radxa,cubie-a7z
++          - const: allwinner,sun60i-a733
++
+       - description: Remix Mini PC
+         items:
+           - const: jide,remix-mini-pc
